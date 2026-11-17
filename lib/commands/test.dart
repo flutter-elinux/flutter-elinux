@@ -8,5 +8,10 @@ import 'package:flutter_tools/src/commands/test.dart';
 import '../elinux_plugins.dart';
 
 class ELinuxTestCommand extends TestCommand with ELinuxExtension {
-  ELinuxTestCommand({super.verboseHelp});
+  ELinuxTestCommand({
+    required super.toolContext,
+    super.nativeAssetsBuilder,
+    super.verbose,
+    super.verboseHelp,
+  });
 }

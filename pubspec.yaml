@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter_tools:
     path: flutter/packages/flutter_tools
+  flutter_tools_core:
+    path: flutter/packages/flutter_tools/packages/flutter_tools_core
   file: # inherit from flutter_tools
   meta:
   package_config:

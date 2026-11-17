@@ -10,6 +10,11 @@ import 'package:flutter_tools/src/base/os.dart';
 import 'package:flutter_tools/src/build_info.dart';
 import 'package:flutter_tools/src/commands/build.dart';
 import 'package:flutter_tools/src/commands/build_apk.dart';
+import 'package:flutter_tools/src/context/tool_context.dart';
+import 'package:flutter_tools/src/context/tool_dependencies.dart';
+import 'package:flutter_tools/src/isolated/mustache_template.dart';
+import 'package:flutter_tools/src/runner/options/common_options.dart';
+import 'package:flutter_tools/src/runner/options/option_bundle.dart';
 import 'package:flutter_tools/src/globals.dart' as globals;
 import 'package:flutter_tools/src/project.dart';
 import 'package:flutter_tools/src/runner/flutter_command.dart';
@@ -19,39 +24,36 @@ import '../elinux_cache.dart';
 import '../elinux_plugins.dart';
 
 class ELinuxBuildCommand extends BuildCommand {
-  ELinuxBuildCommand({bool verboseHelp = false})
-      : super(
-          androidSdk: globals.androidSdk,
-          artifacts: globals.artifacts!,
-          buildSystem: globals.buildSystem,
-          cache: globals.cache,
-          config: globals.config,
-          fileSystem: globals.fs,
-          fileSystemUtils: globals.fsUtils,
-          flutterVersion: globals.flutterVersion,
-          logger: globals.logger,
-          osUtils: globals.os,
-          platform: globals.platform,
-          plistParser: globals.plistParser,
-          processManager: globals.processManager,
-          processUtils: globals.processUtils,
-          templateRenderer: globals.templateRenderer,
-          terminal: globals.terminal,
+  ELinuxBuildCommand({
+    required ToolDependencies toolDependencies,
+    bool verboseHelp = false,
+  }) : super(
+          androidContext: toolDependencies.androidContext,
+          appleContext: toolDependencies.appleContext,
+          buildSystem: toolDependencies.buildSystem,
+          extensionBuildManager: toolDependencies.extensionBuildManager,
+          featureFlags: toolDependencies.featureFlags,
+          templateRenderer: const MustacheTemplateRenderer(),
+          toolContext: toolDependencies.toolContext,
           verboseHelp: verboseHelp,
-          xcode: globals.xcode,
         ) {
-    addSubcommand(BuildPackageCommand(verboseHelp: verboseHelp));
+    addSubcommand(BuildPackageCommand(
+      toolContext: toolDependencies.toolContext,
+      verboseHelp: verboseHelp,
+    ));
   }
 }
 
 class BuildPackageCommand extends BuildSubCommand with ELinuxExtension, ELinuxRequiredArtifacts {
   /// See: [BuildApkCommand] in `build_apk.dart`
-  BuildPackageCommand({bool verboseHelp = false})
+  BuildPackageCommand({required ToolContext toolContext, bool verboseHelp = false})
       : super(
           verboseHelp: verboseHelp,
-          logger: globals.logger,
+          logger: toolContext.logger,
+          outputPreferences: toolContext.outputPreferences,
+          toolContext: toolContext,
         ) {
-    addCommonDesktopBuildOptions(verboseHelp: verboseHelp);
+    registerOptionBundles(const <OptionBundle>[DesktopBuildOptionsBundle()]);
     argParser.addOption(
       'target-arch',
       defaultsTo: _getCurrentHostPlatformArchName(),

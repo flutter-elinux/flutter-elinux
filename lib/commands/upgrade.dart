@@ -22,6 +22,7 @@ import 'package:meta/meta.dart';
 /// Source: [UpgradeCommand] in `upgrade.dart`
 class ELinuxUpgradeCommand extends UpgradeCommand {
   ELinuxUpgradeCommand({
+    required super.toolContext,
     required super.verboseHelp,
   });
 

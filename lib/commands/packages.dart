@@ -5,7 +5,9 @@
 // found in the LICENSE file.
 
 import 'package:flutter_tools/src/base/os.dart';
+import 'package:flutter_tools/src/build_system/build_system.dart';
 import 'package:flutter_tools/src/commands/packages.dart';
+import 'package:flutter_tools/src/context/tool_context.dart';
 import 'package:flutter_tools/src/dart/pub.dart';
 import 'package:flutter_tools/src/globals.dart' as globals;
 import 'package:flutter_tools/src/project.dart';
@@ -19,35 +21,43 @@ import '../elinux_plugins.dart';
 ///
 /// Source: [PackagesCommand] in `packages.dart`
 class ELinuxPackagesCommand extends FlutterCommand {
-  ELinuxPackagesCommand() {
-    addSubcommand(ELinuxPackagesGetCommand(
-        'get', "Get the current package's dependencies.", PubContext.pubGet));
-    addSubcommand(ELinuxPackagesGetCommand('upgrade',
-        "Upgrade the current package's dependencies to latest versions.", PubContext.pubUpgrade));
+  ELinuxPackagesCommand({
+    required BuildSystem buildSystem,
+    required ToolContext toolContext,
+    super.verboseHelp,
+  }) : super(toolContext: toolContext) {
+    ELinuxPackagesGetCommand get(String name, String description, PubContext context) =>
+        ELinuxPackagesGetCommand(name, description, context,
+            buildSystem: buildSystem, toolContext: toolContext);
+    PackagesForwardCommand forward(String name, String description,
+            {bool requiresPubspec = false}) =>
+        PackagesForwardCommand(name, description,
+            toolContext: toolContext, requiresPubspec: requiresPubspec);
+
+    addSubcommand(get('get', "Get the current package's dependencies.", PubContext.pubGet));
+    addSubcommand(get('upgrade', "Upgrade the current package's dependencies to latest versions.",
+        PubContext.pubUpgrade));
+    addSubcommand(get('add', 'Add a dependency to pubspec.yaml.', PubContext.pubAdd));
     addSubcommand(
-        ELinuxPackagesGetCommand('add', 'Add a dependency to pubspec.yaml.', PubContext.pubAdd));
-    addSubcommand(ELinuxPackagesGetCommand(
-        'remove', 'Removes a dependency from the current package.', PubContext.pubRemove));
-    addSubcommand(PackagesTestCommand());
-    addSubcommand(PackagesForwardCommand(
-        'publish', 'Publish the current package to pub.dartlang.org',
+        get('remove', 'Removes a dependency from the current package.', PubContext.pubRemove));
+    addSubcommand(PackagesTestCommand(toolContext: toolContext));
+    addSubcommand(forward('publish', 'Publish the current package to pub.dartlang.org.',
         requiresPubspec: true));
-    addSubcommand(PackagesForwardCommand('downgrade', 'Downgrade packages in a Flutter project',
+    addSubcommand(forward('downgrade', 'Downgrade packages in a Flutter project.',
+        requiresPubspec: true));
+    addSubcommand(forward('deps', 'Print package dependencies.'));
+    addSubcommand(forward('run', 'Run an executable from a package.', requiresPubspec: true));
+    addSubcommand(forward('cache', 'Work with the Pub system cache.'));
+    addSubcommand(forward('version', 'Print Pub version.'));
+    addSubcommand(forward('uploader', 'Manage uploaders for a package on pub.dev.'));
+    addSubcommand(forward('login', 'Log into pub.dev.'));
+    addSubcommand(forward('logout', 'Log out of pub.dev.'));
+    addSubcommand(forward('global', 'Work with Pub global packages.'));
+    addSubcommand(forward('outdated', 'Analyze dependencies to find which ones can be upgraded.',
         requiresPubspec: true));
     addSubcommand(
-        PackagesForwardCommand('deps', 'Print package dependencies', requiresPubspec: true));
-    addSubcommand(
-        PackagesForwardCommand('run', 'Run an executable from a package', requiresPubspec: true));
-    addSubcommand(PackagesForwardCommand('cache', 'Work with the Pub system cache'));
-    addSubcommand(PackagesForwardCommand('version', 'Print Pub version'));
-    addSubcommand(PackagesForwardCommand('uploader', 'Manage uploaders for a package on pub.dev'));
-    addSubcommand(PackagesForwardCommand('login', 'Log into pub.dev.'));
-    addSubcommand(PackagesForwardCommand('logout', 'Log out of pub.dev.'));
-    addSubcommand(PackagesForwardCommand('global', 'Work with Pub global packages'));
-    addSubcommand(PackagesForwardCommand(
-        'outdated', 'Analyze dependencies to find which ones can be upgraded',
-        requiresPubspec: true));
-    addSubcommand(PackagesPassthroughCommand());
+        forward('token', 'Manage authentication tokens for hosted pub repositories.'));
+    addSubcommand(PackagesPassthroughCommand(toolContext: toolContext));
   }
 
   @override
@@ -64,7 +74,13 @@ class ELinuxPackagesCommand extends FlutterCommand {
 }
 
 class ELinuxPackagesGetCommand extends PackagesGetCommand with _PostRunPluginInjection {
-  ELinuxPackagesGetCommand(super.commandName, super.description, super.context);
+  ELinuxPackagesGetCommand(
+    super.commandName,
+    super.description,
+    super.context, {
+    required super.buildSystem,
+    required super.toolContext,
+  });
 }
 
 mixin _PostRunPluginInjection on FlutterCommand {

@@ -5,6 +5,7 @@
 
 import 'package:flutter_tools/src/base/common.dart';
 import 'package:flutter_tools/src/base/file_system.dart';
+import 'package:flutter_tools/src/base/io.dart' show HttpClient;
 import 'package:flutter_tools/src/base/logger.dart';
 import 'package:flutter_tools/src/base/os.dart' show OperatingSystemUtils;
 import 'package:flutter_tools/src/base/platform.dart';
@@ -142,14 +143,33 @@ class ELinuxEngineArtifacts extends EngineCachedArtifact {
     }
 
     downloadUrl ??= '$engineBaseUrl/download/$shortVersion';
-    for (final List<String> toolsDir in getBinaryDirs()) {
-      final String cacheDir = toolsDir[0];
-      final String urlPath = toolsDir[1];
-      await artifactUpdater.downloadZipArchive(
-        'Downloading $cacheDir tools...',
-        Uri.parse('$downloadUrl/$urlPath'),
-        location.childDirectory(cacheDir),
-      );
+
+    // The updater passed in only allows Flutter's own storage URLs and warns
+    // (suggesting a Flutter SDK bug) for anything else, so use one that also
+    // allows the eLinux engine URL.
+    final List<List<String>> binaryDirs = getBinaryDirs();
+    final ArtifactUpdater eLinuxArtifactUpdater = ArtifactUpdater(
+      operatingSystemUtils: operatingSystemUtils,
+      logger: _logger,
+      fileSystem: fileSystem,
+      tempStorage: cache.getDownloadDir(),
+      httpClient: HttpClient(),
+      platform: _platform,
+      allowedBaseUrls: <String>[engineBaseUrl],
+      stdio: globals.stdio,
+    )..setProgressContext(artifactIndex: 0, artifactTotal: 0, downloadTotal: binaryDirs.length);
+    try {
+      for (final List<String> toolsDir in binaryDirs) {
+        final String cacheDir = toolsDir[0];
+        final String urlPath = toolsDir[1];
+        await eLinuxArtifactUpdater.downloadZipArchive(
+          'Downloading $cacheDir tools...',
+          Uri.parse('$downloadUrl/$urlPath'),
+          location.childDirectory(cacheDir),
+        );
+      }
+    } finally {
+      eLinuxArtifactUpdater.removeDownloadedFiles();
     }
   }
 

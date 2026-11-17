@@ -93,6 +93,13 @@ class ELinuxDevice extends Device {
   }
 
   @override
+  Future<CpuArch> get cpuArch async => switch (_targetArch) {
+        'x64' => CpuArch.x64,
+        'arm64' => CpuArch.arm64,
+        _ => CpuArch.unknown,
+      };
+
+  @override
   bool supportsRuntimeMode(BuildMode buildMode) {
     _buildMode = buildMode;
     return buildMode != BuildMode.jitRelease;
