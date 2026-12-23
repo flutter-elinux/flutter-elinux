@@ -185,9 +185,18 @@ Future<String> _createEntrypoint(FlutterProject project, String targetFile) asyn
 import '$mainImport' as entrypoint;
 import 'generated_plugin_registrant.dart';
 
-Future<void> main() async {
+typedef _UnaryFunction = dynamic Function(List<String> args);
+typedef _NullaryFunction = dynamic Function();
+
+Future<void> main(List<String> args) async {
   registerPlugins();
-  entrypoint.main();
+  // Pass the Dart entrypoint arguments on, as when there is no wrapper.
+  // Typed dynamic: which form main has differs per app.
+  final dynamic appMain = entrypoint.main;
+  if (appMain is _UnaryFunction) {
+    return appMain(args);
+  }
+  return (appMain as _NullaryFunction)();
 }
 ''');
   return entrypoint.path;
